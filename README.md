@@ -4,7 +4,6 @@
 **Technology Stack**: React + Node.js / Express  
 **Testing Type**: Black-box  
 **Date**: August 2026  
-**Project**: IAP491.01 – FPT University Can Tho
 
 ## Overview
 
