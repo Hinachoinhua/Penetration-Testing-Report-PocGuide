@@ -1,53 +1,53 @@
 # Penetration Testing Report: PocGuide
 
 **Application**: PocGuide  
-**Technology Stack**: React + Node.js / Express  
+**Technology Stack**: React + Node.js / Express (MongoDB)  
 **Testing Type**: Black-box  
 **Date**: August 2026  
 
 ## Overview
+PocGuide is a modern web application using React frontend and Node.js/Express backend with MongoDB. Testing focused on API security, authentication, and injection vulnerabilities common in NoSQL environments.
 
-PocGuide is a web application built with React (frontend) and Node.js/Express (backend). The assessment focused on authentication, authorization, injection flaws, and session management issues.
+## Key Findings (Detailed)
 
-## Scope
+### 1. Unauthenticated Access to User List
+- **Severity**: Critical
+- **CWE**: CWE-200 (Exposure of Sensitive Information), CWE-284 (Improper Access Control)
+- **Related CVE Pattern**: Similar to CVE-2023-28432, CVE-2021-44228 (information disclosure class)
+- **Technical Detail**: Endpoint trả về danh sách user đầy đủ mà không yêu cầu authentication. Root cause là thiếu middleware kiểm tra quyền trên route.
+- **Impact**: Lộ toàn bộ thông tin người dùng, hỗ trợ tấn công tiếp theo (enumeration, targeted attack).
 
-- Authentication and registration flows
-- User data endpoints
-- File upload functionality
-- CORS configuration
-- Token handling mechanisms
+### 2. NoSQL Regular Expression Injection
+- **Severity**: Critical
+- **CWE**: CWE-943 (Improper Neutralization of Special Elements in Data Query Logic)
+- **Related CVE**: CVE-2021-32095 (NoSQL injection class), CVE-2019-10758
+- **Technical Detail**: Ứng dụng cho phép truyền regex trực tiếp vào query MongoDB mà không sanitize. Attacker có thể bypass authentication hoặc extract data bằng regex.
+- **Impact**: Authentication bypass, data extraction.
 
-## Key Findings
+### 3. Token Exposure in Response Body + localStorage
+- **Severity**: High
+- **CWE**: CWE-522 (Insufficiently Protected Credentials), CWE-922 (Insecure Storage of Sensitive Information)
+- **Related CVE**: CVE-2022-23529 (JWT related), CVE-2018-0114 (JWT vulnerabilities class)
+- **Technical Detail**: Access token và refresh token được trả về trong JSON response và lưu vào localStorage. Không sử dụng HttpOnly cookie.
+- **Impact**: Dễ bị XSS dẫn đến token theft.
 
-| Finding | OWASP Top 10 | Severity |
-|---------|--------------|----------|
-| Unauthenticated access to complete user list | A01:2021 Broken Access Control | Critical |
-| NoSQL regular-expression injection | A03:2021 Injection | Critical |
-| Username enumeration via login responses | A07:2021 Identification and Authentication Failures | High |
-| Missing account lockout and bypassable IP-based controls | A07:2021 | High |
-| Access and refresh tokens returned in response body and stored in localStorage | A02:2021 Cryptographic Failures / A07:2021 | High |
-| Regular Expression Denial of Service (ReDoS) | A04:2021 Insecure Design | High |
-| CORS misconfiguration | A05:2021 Security Misconfiguration | High |
-| Insufficient file upload controls | A04:2021 / A08:2021 | High |
+### 4. ReDoS (Regular Expression Denial of Service)
+- **Severity**: High
+- **CWE**: CWE-1333 (Inefficient Regular Expression Complexity)
+- **Related CVE**: CVE-2019-11358, CVE-2021-23343
+- **Technical Detail**: Regex không được giới hạn độ phức tạp, có thể bị tấn công bằng input đặc biệt gây CPU spike.
 
-## Methodology
+### 5. CORS Misconfiguration
+- **Severity**: High
+- **CWE**: CWE-942 (Permissive Cross-domain Policy with Untrusted Domains)
+- **Related CVE**: CVE-2020-11022 (CORS related patterns)
 
-Black-box testing was performed using Burp Suite, custom scripts, and manual analysis of API responses. Focus areas included authentication bypass, injection vectors, and token lifecycle management.
-
-## Attack Chain Summary
-
-Unauthenticated user enumeration combined with NoSQL injection and weak rate limiting could lead to account compromise. Token exposure in responses and localStorage further increased the risk of session hijacking, especially when combined with permissive CORS configuration.
+## Attack Chain
+Unauthenticated user enumeration → NoSQL injection → Account compromise → Token theft via XSS + CORS.
 
 ## Recommendations
-
-- Enforce authentication on all user-related endpoints
-- Sanitize and validate NoSQL queries to prevent regex injection
-- Implement proper account lockout and rate limiting
-- Avoid returning tokens in response bodies; use secure, HttpOnly cookies
-- Restrict CORS to trusted origins only
-- Validate and sanitize file uploads
-- Review regular expressions for ReDoS risks
-
-## Disclaimer
-
-This assessment was conducted for academic purposes in an authorized environment. Sensitive details have been omitted.
+- Bắt buộc authentication trên mọi endpoint chứa dữ liệu nhạy cảm.
+- Sanitize và sử dụng parameterized query với MongoDB.
+- Chuyển token sang HttpOnly + Secure + SameSite cookie.
+- Giới hạn độ phức tạp regex hoặc dùng thư viện an toàn.
+- Cấu hình CORS chặt chẽ (chỉ cho phép origin cụ thể).
